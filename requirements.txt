@@ -1,0 +1,10 @@
+# Install torch first, with CUDA wheels:
+#   .venv\Scripts\python.exe -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+yt-dlp
+piano_transcription_inference
+fastapi
+uvicorn[standard]
+# dev
+pytest
+httpx
+ruff
