@@ -23,12 +23,12 @@ No separate designer pass: one simple page for personal use.
 
 ## Steps
 1. [x] Project setup, CLAUDE.md, first commit
-2. [ ] Install torch (cu126) and libraries
+2. [x] Install torch (cu126) and libraries
 3. [ ] Command-line test `URL -> .mid` on 2-3 user videos; user listens (checkpoint)
-4. [ ] Backend API with job queue
-5. [ ] Web page with preview and download
-6. [ ] Options: trim start/end, file name from title
-7. [ ] verify: ruff, pytest, server `/health`, end-to-end run in the browser
+4. [x] Backend API with job queue
+5. [x] Web page with preview and download
+6. [x] Options: trim start/end, file name from title
+7. [x] verify: ruff, pytest, server `/health`, end-to-end run in the browser
 
 ## Risks and open questions
 - PyTorch + CUDA install on Windows.

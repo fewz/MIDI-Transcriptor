@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor – MIDITranscriptor</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="editor.css">
+<script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
+</head>
+<body class="editor">
+<header class="ed-header">
+  <a class="back" href="/" title="Kembali ke halaman utama">← Kembali</a>
+  <h1 id="title">Memuat…</h1>
+  <span id="file-chip" class="file-chip" title="File asli (tidak bisa ditimpa)">Asli</span>
+  <span id="dirty-dot" class="dirty-dot" title="Ada perubahan yang belum disimpan" hidden></span>
+</header>
+
+<div class="ed-toolbar" id="toolbar">
+  <button type="button" class="tool" id="undo" title="Urungkan (Ctrl+Z)">↶ Urungkan</button>
+  <button type="button" class="tool" id="redo" title="Ulangi (Ctrl+Y / Ctrl+Shift+Z)">↷ Ulangi</button>
+  <span class="sep"></span>
+  <button type="button" class="tool" id="swap" title="Tukar tangan not yang dipilih (H)"><i class="sw left"></i>Kiri ↔ Kanan<i class="sw right"></i></button>
+  <button type="button" class="tool danger" id="delete" title="Hapus not yang dipilih (Delete)">Hapus</button>
+  <button type="button" class="tool" id="simplify" title="Sederhanakan akord tebal">Sederhanakan…</button>
+  <span class="sep"></span>
+  <button type="button" class="tool" id="play" title="Putar dari garis waktu (Spasi)">▶ Putar</button>
+  <button type="button" class="tool mute" id="mute-L" aria-pressed="false"><i class="sw left"></i><span class="ic">🔈</span> Kiri</button>
+  <button type="button" class="tool mute" id="mute-R" aria-pressed="false"><i class="sw right"></i><span class="ic">🔈</span> Kanan</button>
+  <span class="sep"></span>
+  <button type="button" class="tool narrow" id="zoom-out" title="Perkecil (Ctrl + scroll)">−</button>
+  <span class="zoom-label" id="zoom-label">5.0 s</span>
+  <button type="button" class="tool narrow" id="zoom-in" title="Perbesar (Ctrl + scroll)">+</button>
+  <span class="sel-count" id="sel-count"></span>
+  <span class="right-group">
+    <span class="help-wrap">
+      <button type="button" class="tool narrow" id="help" title="Pintasan keyboard">?</button>
+      <div class="menu help-menu" id="help-menu" hidden>
+        <table>
+          <tr><td><kbd>Klik</kbd> / <kbd>Shift</kbd>+<kbd>klik</kbd></td><td>Pilih / tambah ke pilihan</td></tr>
+          <tr><td>Seret di area kosong</td><td>Kotak pilih</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Pilih semua</td></tr>
+          <tr><td>Seret tepi atas / bawah</td><td>Ubah akhir / awal not</td></tr>
+          <tr><td>Seret not</td><td>Geser nada dan waktu</td></tr>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Geser 1 nada</td></tr>
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd> (<kbd>Shift</kbd>)</td><td>Geser 10 ms (100 ms)</td></tr>
+          <tr><td>Klik dua kali</td><td>Not baru</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Salin / potong / tempel di garis waktu</td></tr>
+          <tr><td><kbd>Delete</kbd></td><td>Hapus</td></tr>
+          <tr><td><kbd>H</kbd></td><td>Tukar tangan kiri ↔ kanan</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Urungkan / ulangi</td></tr>
+          <tr><td><kbd>Spasi</kbd></td><td>Putar / jeda</td></tr>
+          <tr><td><kbd>L</kbd> / <kbd>R</kbd></td><td>Bisukan / bunyikan tangan kiri / kanan</td></tr>
+          <tr><td>Scroll / <kbd>Ctrl</kbd>+scroll</td><td>Maju-mundur / zoom</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Simpan / simpan sebagai</td></tr>
+        </table>
+      </div>
+    </span>
+    <button type="button" class="button secondary small" id="save" title="Timpa versi ini (Ctrl+S)">Simpan</button>
+    <button type="button" class="small" id="save-as" title="Simpan sebagai versi baru; file asli tetap ada (Ctrl+Shift+S)">Simpan sebagai…</button>
+  </span>
+</div>
+
+<div class="ed-stage">
+  <div class="ed-frame" id="frame">
+    <canvas id="ruler"></canvas>
+    <canvas id="view"></canvas>
+  </div>
+  <div class="ed-overlay" id="loading">
+    <p class="muted">Memuat not…</p>
+    <div class="bar indeterminate"><div></div></div>
+  </div>
+  <div class="ed-overlay" id="error" hidden>
+    <div class="ed-error-card">
+      <h2>Tidak bisa membuka lagu</h2>
+      <p class="muted" id="error-msg"></p>
+      <div class="ed-error-actions">
+        <a class="button" href="/">← Kembali ke halaman utama</a>
+        <a class="button secondary" id="open-original" href="#" hidden>Buka file asli</a>
+        <button type="button" class="button secondary" id="retry">Coba lagi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="ed-footer">
+  <span class="shortcuts">Klik = pilih · Shift+klik = tambah · Seret kosong = kotak pilih · Seret tepi = panjang · Seret not = geser · Klik 2× = not baru · Spasi = putar</span>
+  <span class="readout" id="readout"></span>
+</footer>
+
+<dialog class="dlg" id="save-dialog">
+  <form method="dialog" id="save-form" autocomplete="off">
+    <h2>Simpan sebagai versi baru</h2>
+    <p class="muted">File asli tidak berubah.</p>
+    <input id="save-name" type="text" aria-label="Nama versi">
+    <p class="hint">Huruf, angka, spasi, - dan _ · maks. 60 karakter</p>
+    <p class="error" id="save-error" hidden></p>
+    <div class="dlg-actions">
+      <button type="button" class="button secondary" id="save-cancel">Batal</button>
+      <button type="submit" id="save-confirm">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="simplify-dialog">
+  <form method="dialog" id="simplify-form" autocomplete="off">
+    <h2>Sederhanakan akord</h2>
+    <p class="muted" id="simplify-scope"></p>
+    <div class="dlg-row">
+      <label for="simplify-min">Akord dengan minimal</label>
+      <input id="simplify-min" type="number" min="2" max="10" value="5">
+      <span>not</span>
+    </div>
+    <div class="dlg-row">
+      <label for="simplify-keep">Sisakan</label>
+      <input id="simplify-keep" type="number" min="1" max="9" value="3">
+      <span>not</span>
+    </div>
+    <p class="hint">Dihitung per tangan. Nada terendah (bas) dan tertinggi (melodi) selalu disimpan; sisanya nada tengah. Bisa diurungkan.</p>
+    <p class="error" id="simplify-error" hidden></p>
+    <div class="dlg-actions">
+      <button type="button" class="button secondary" id="simplify-cancel">Batal</button>
+      <button type="submit" id="simplify-confirm">Sederhanakan</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div hidden><midi-player id="player" sound-font></midi-player></div>
+
+<script src="keyboard.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

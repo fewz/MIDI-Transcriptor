@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDITranscriptor</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>MIDI<span>Transcriptor</span></h1>
+    <p>Tempel link video piano YouTube, dapatkan file MIDI-nya.</p>
+  </header>
+
+  <form id="form" autocomplete="off">
+    <div class="row">
+      <input id="url" type="url" required placeholder="https://www.youtube.com/watch?v=..." aria-label="Link YouTube">
+      <button type="submit" id="submit">Transkripsi</button>
+      <label class="button secondary upload" id="upload-label" title="Buka file .mid dari komputer untuk diedit"><span id="upload-text">Upload MIDI</span><input id="upload" type="file" accept=".mid,.midi,audio/midi" hidden></label>
+    </div>
+    <label class="check" title="Centang untuk video bergaya Synthesia (not jatuh / tuts menyala): durasi not dan tangan dibaca dari video. Kosongkan untuk video biasa (rekaman piano asli) agar video tidak diunduh.">
+      <input id="use-video" type="checkbox" checked>
+      Unduh video untuk membaca durasi not dan tangan <small class="muted">(hanya untuk video bergaya Synthesia)</small>
+    </label>
+    <details>
+      <summary>Potong bagian video (opsional)</summary>
+      <div class="trim">
+        <label>Mulai <input id="start" type="text" inputmode="numeric" placeholder="0:00"></label>
+        <label>Selesai <input id="end" type="text" inputmode="numeric" placeholder="akhir"></label>
+        <small>Format detik (90) atau menit:detik (1:30). Berguna untuk membuang intro/outro tanpa piano.</small>
+      </div>
+    </details>
+    <p id="form-error" class="error" hidden></p>
+  </form>
+
+  <section id="preview" hidden>
+    <div class="preview-head">
+      <div>
+        <h2 id="preview-title"></h2>
+        <p id="preview-meta" class="muted"></p>
+      </div>
+      <div class="downloads">
+        <button type="button" id="rerun" class="button secondary">Transkripsi ulang</button>
+        <a id="edit" class="button secondary" href="#" title="Edit not di halaman editor">Edit</a>
+        <a id="download" class="button" href="#" title="2 track (tangan kanan dan kiri), panjang not = lama tuts ditekan, pedal sustain tetap ada">Unduh .mid</a>
+        <details class="more">
+          <summary class="button secondary" title="Versi lain">Lainnya</summary>
+          <div class="menu">
+            <a id="download-single" href="#">1 track <small>(tanpa pemisahan tangan)</small></a>
+            <a id="download-sound" href="#">Asli <small>(not sepanjang bunyinya)</small></a>
+          </div>
+        </details>
+      </div>
+    </div>
+    <p id="hands-info" class="hands-info" hidden></p>
+    <midi-player id="player" sound-font></midi-player>
+    <div class="view-switch" role="tablist" aria-label="Tampilan">
+      <button type="button" class="active" data-view="falling">Synthesia</button>
+      <button type="button" data-view="roll">Piano roll</button>
+      <span class="sep"></span>
+      <span class="variant-switch" role="group" aria-label="Versi MIDI yang ditampilkan">
+        <button type="button" class="active" data-variant="keys" title="2 track (kanan hijau, kiri biru), panjang not = lama tuts ditekan">Pisah tangan</button>
+        <button type="button" data-variant="single" title="Not yang sama dalam 1 track, tanpa pemisahan tangan">Tanpa pisah tangan</button>
+        <button type="button" data-variant="sound" title="Hasil model asli: not sepanjang bunyinya">Asli</button>
+      </span>
+      <small class="muted">Scroll di atas not untuk maju/mundur · Ctrl + scroll untuk zoom</small>
+    </div>
+    <canvas id="falling" class="falling"></canvas>
+    <div class="roll" hidden><midi-visualizer id="visualizer" type="piano-roll"></midi-visualizer></div>
+  </section>
+
+  <section>
+    <h2>Riwayat</h2>
+    <ul id="jobs"><li class="muted empty">Belum ada.</li></ul>
+  </section>
+</main>
+<script src="keyboard.js"></script>
+<script src="falling.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

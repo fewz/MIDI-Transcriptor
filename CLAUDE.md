@@ -13,7 +13,9 @@ piano-roll preview and offers the `.mid` file for download.
   uses `wget`, which Windows does not have, so `backend/transcriber.py` downloads it.
 - Backend: FastAPI (`backend/`). Frontend: one static page, plain HTML/JS (`frontend/`),
   piano-roll preview with `html-midi-player` from a CDN.
-- If YouTube downloads start failing: `.venv\Scripts\python.exe -m pip install -U yt-dlp`.
+- YouTube requires a JavaScript runtime: `yt-dlp[default,deno]` installs Deno and
+  `yt-dlp-ejs` into the venv. Without them some downloads fail with HTTP 403.
+- If YouTube downloads start failing: `.venv\Scripts\python.exe -m pip install -U "yt-dlp[default,deno]"`.
 
 ## Layout
 - `backend/` API, job queue, downloader, transcriber
