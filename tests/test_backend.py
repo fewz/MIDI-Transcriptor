@@ -124,7 +124,7 @@ def test_job_runs_to_done_and_keeps_audio_as_flac(tmp_path):
     finally:
         m.stop()
     assert job.status == DONE
-    assert job.note_count >= 4
+    assert job.note_count == 3  # the notes in the file, counted after the ghost filter
     assert job.title == 'Song: "A/B"'
     assert job.download_name == "Song AB.mid"
     assert m.midi_path(job.id).exists()

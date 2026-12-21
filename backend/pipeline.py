@@ -1,6 +1,8 @@
 """From the model's MIDI (sound durations) to the files a job serves.
 
 Order (docs/plans/video-durations-and-hands.md):
+0. ghost notes (1-frame notes the model hears in chords) are dropped, from
+   `result_sound.mid` too (ghosts.py);
 1. video, if any: hand hints + key-press durations (never fatal: on failure, rules only);
 2. key-press durations: video first, else the pedal rule (keypress.py);
 3. hand split on the key-press notes (hands.py), with the video hints;
@@ -13,6 +15,7 @@ from __future__ import annotations
 import traceback
 from pathlib import Path
 
+from .ghosts import drop_ghosts
 from .hands import LEFT, RIGHT, read_midi, separate, write_hands_midi
 from .keypress import VIDEO_MIN_CONFIDENCE, duration_stats, sound_path_for, to_key_press, write_midi
 
@@ -37,8 +40,15 @@ def finish_midi(
 ) -> dict:
     """Write midi_path (2 hand tracks) and its _single version from sound_path.
     Returns job info: hand source and message, counts, durations from the video."""
-    notes, ccs = read_midi(sound_path)
+    raw, ccs = read_midi(sound_path)
+    notes = drop_ghosts(raw)
+    if len(notes) < len(raw):  # the "asli" download should not have them either
+        tmp_sound = sound_path.with_suffix(".tmp")
+        write_midi(notes, ccs, tmp_sound)
+        tmp_sound.replace(sound_path)
     info: dict = {
+        "note_count": len(notes),
+        "ghost_notes_removed": len(raw) - len(notes),
         "hand_source": "rules",
         "hand_message": "Tidak ada video; tangan dan durasi dari aturan.",
         "video_duration_notes": 0,

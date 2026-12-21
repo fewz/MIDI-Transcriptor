@@ -107,3 +107,25 @@ def test_right_hand_is_first_track(tmp_path):
     finish_midi(sound, midi)
     _, labels = read_hand_tracks(midi)
     assert labels.count(RIGHT) == 2
+
+
+def test_finish_drops_ghost_notes_from_every_file(tmp_path):
+    sound, midi = tmp_path / "result_sound.mid", tmp_path / "result.mid"
+    real = [Note(0.0, 3.0, 60, 80), Note(0.0, 3.0, 64, 80), Note(1.0, 1.06, 67, 70)]  # 60 ms staccato stays
+    ghosts = [Note(0.0, 0.01, 72, 50), Note(2.0, 2.02, 48, 40)]  # 1-2 frames: an overtone, a blip
+    write_midi(real + ghosts, PEDAL, sound)
+    info = finish_midi(sound, midi)
+    assert (info["note_count"], info["ghost_notes_removed"]) == (3, 2)
+    for path in (sound, midi, single_path_for(midi)):
+        notes, _ = read_midi(path)
+        assert sorted(n.pitch for n in notes) == [60, 64, 67], path.name
+    assert len(read_midi(sound)[1]) == 2  # pedal kept in the rewritten model output
+
+
+def test_finish_leaves_sound_file_alone_without_ghosts(tmp_path):
+    sound, midi = tmp_path / "result_sound.mid", tmp_path / "result.mid"
+    write_sound(sound)
+    before = sound.read_bytes()
+    info = finish_midi(sound, midi)
+    assert info["ghost_notes_removed"] == 0
+    assert sound.read_bytes() == before

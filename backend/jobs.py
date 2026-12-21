@@ -344,10 +344,10 @@ class JobManager:
             info = self._transcribe(res.wav_path, sound_path_for(midi))
             keep_audio(res.wav_path)
             video, video_error = self._fetch_video(job)
-            self.apply_info(job, self._finish_stage(job, sound_path_for(midi), midi, video, video_error))
-            self._update(
-                job, status=DONE, progress=1.0, note_count=info.get("note_count"), finished=time.time()
-            )
+            finished = self._finish_stage(job, sound_path_for(midi), midi, video, video_error)
+            self.apply_info(job, finished)
+            note_count = finished.get("note_count", info.get("note_count"))  # without ghost notes
+            self._update(job, status=DONE, progress=1.0, note_count=note_count, finished=time.time())
         except Exception as e:  # noqa: BLE001 - any failure becomes the job's error
             traceback.print_exc()
             self._update(job, status=ERROR, error=str(e) or type(e).__name__, finished=time.time())
@@ -379,7 +379,7 @@ class JobManager:
                 status=DONE,
                 progress=1.0,
                 rerun=False,
-                note_count=info.get("note_count"),
+                note_count=finished.get("note_count", info.get("note_count")),
                 finished=time.time(),
             )
         except Exception as e:  # noqa: BLE001 - any failure becomes the job's error
